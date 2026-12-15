@@ -1,0 +1,22 @@
+enable
+configure terminal
+hostname R1
+interface GigabitEthernet0/0
+ description TRUNK-TO-SW1
+ no shutdown
+ exit
+interface GigabitEthernet0/0.10
+ description IT-GATEWAY
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+ exit
+interface GigabitEthernet0/0.20
+ description HR-GATEWAY
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+ exit
+end
+show ip interface brief
+show ip route
+copy running-config startup-config
+
