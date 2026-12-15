@@ -15,7 +15,15 @@ interface GigabitEthernet0/0.20
  encapsulation dot1Q 20
  ip address 192.168.20.1 255.255.255.0
  exit
+ip access-list extended HR-RESTRICTIONS
+ deny icmp 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255 echo
+ permit ip any any
+ exit
+interface GigabitEthernet0/0.20
+ ip access-group HR-RESTRICTIONS in
+ exit
 end
+show access-lists
 show ip interface brief
 show ip route
 copy running-config startup-config

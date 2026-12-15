@@ -27,7 +27,17 @@ interface GigabitEthernet0/1
  switchport mode trunk
  switchport trunk allowed vlan 10,20
  exit
+interface range FastEthernet0/1 - 2
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+ exit
 end
+! Pause here. From each original PC, ping its gateway before saving.
+show port-security
+show port-security address
 show vlan brief
 show interfaces trunk
 copy running-config startup-config
