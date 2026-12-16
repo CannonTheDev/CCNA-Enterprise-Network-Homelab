@@ -34,7 +34,23 @@ interface range FastEthernet0/1 - 2
  switchport port-security mac-address sticky
  switchport port-security violation shutdown
  exit
+! Hardening block - enter from global configuration mode
+vlan 999
+ name PARKING_LOT
+ exit
+interface range FastEthernet0/3 - 24
+ description UNUSED-DISABLED
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+ exit
+interface range GigabitEthernet0/1 - 2
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20
+ switchport nonegotiate
+ exit
 end
+show interfaces status
 ! Pause here. From each original PC, ping its gateway before saving.
 show port-security
 show port-security address

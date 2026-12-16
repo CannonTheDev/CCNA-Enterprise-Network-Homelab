@@ -4,13 +4,9 @@
 
 I built a two-switch network with a Cisco 2911 routing between IT and HR. I verified inter-VLAN connectivity, filtered HR-initiated pings and tested how a Catalyst 2960 responds when a different laptop uses a protected port.
 
-**Latest test:** SW1 disabled Fa0/1 after one MAC address violation. Recovery remains unverified. [See the incident evidence](#port-security-incident).
+**All eight final ping tests matched policy.** Six succeeded and two HR-initiated pings to IT were blocked. [Results](#final-validation) · [Port security incident](#port-security-incident)
 
-The Packet Tracer file is the December 15 save. The command files describe how to rebuild the lab. The screenshots record the observed test results.
-
-![Cabled topology before enabling R1](./evidence/02-topology.png)
-
-*December 14, 2026 · Houston time. The red link shows the initial state before I enabled R1.*
+The Packet Tracer project is a recovery checkpoint saved at 5:51 PM Central on December 15. The later hardening steps are documented in the [SW1](configs/SW1.txt) and [SW2](configs/SW2.txt) rebuild commands and verified in the screenshots. To continue from the checkpoint, use the hardening block in each switch file.
 
 ## Topology and addressing
 
@@ -65,11 +61,33 @@ I replaced IT-PC1 with a test laptop on SW1 Fa0/1. The switch logged a new sourc
 
 ![SW1 showing Secure-shutdown, one violation and the disabled interface](evidence/29-secure-shutdown.png)
 
-### Remaining checks
+### Recovery
 
-- [ ] Disconnect the test laptop and reconnect IT-PC1 to SW1 Fa0/1. Run `shutdown` followed by `no shutdown` under that interface.
-- [ ] Confirm `Secure-up` with `show port-security interface fa0/1`. Compare `show port-security address` with the original sticky MAC, then ping 192.168.10.1 from IT-PC1.
-- [ ] Identify unused ports, exclude active uplinks and endpoints, disable unused ports and repeat connectivity tests.
+After reconnecting IT-PC1 and cycling Fa0/1 with `shutdown` and `no shutdown`, I verified that [port security remained enabled](evidence/31-sticky-recovery.png). The port returned to Secure-up with the original sticky MAC `00E0.B029.9C85` and a one-address limit. [IT-PC1 received four gateway replies](evidence/30-gateway-recovery.png).
+
+## Switch hardening
+
+I moved 45 unused ports into VLAN 999 (PARKING_LOT), set them to access mode and shut them down. I configured the three active trunk interfaces as static trunks with DTP negotiation disabled. Only VLANs 10 and 20 were allowed and forwarding.
+
+| Switch | Disabled ports | Trunks | Evidence |
+|---|---|---|---|
+| SW1 | Fa0/3–24 (22) | Gi0/1 to R1, Gi0/2 to SW2 | [Status and save](evidence/35-sw1-hardening.png) |
+| SW2 | Fa0/3–24 and Gi0/2 (23) | Gi0/1 to SW1 | [Status and save](evidence/36-sw2-hardening.png) |
+
+## Final validation
+
+| Source | Destination | Expected | Observed |
+|---|---|---|---|
+| IT-PC1 | IT gateway | Allow | [4/4 replies](evidence/41-it-final.png) |
+| IT-PC1 | IT-PC2 | Allow | [4/4 replies](evidence/41-it-final.png) |
+| IT-PC1 | HR-PC1 | Allow | [4/4 replies](evidence/41-it-final.png) |
+| IT-PC1 | HR-PC2 | Allow | [4/4 replies](evidence/41-it-final.png) |
+| HR-PC1 | HR gateway | Allow | [4/4 replies](evidence/39-hr1-final.png) |
+| HR-PC1 | HR-PC2 | Allow | [4/4 replies](evidence/39-hr1-final.png) |
+| HR-PC1 | IT-PC1 | Deny | [Gateway rejected all four](evidence/39-hr1-final.png) |
+| HR-PC2 | IT-PC2 | Deny | [Gateway rejected all four](evidence/40-hr2-final.png) |
+
+The [R1 snapshot](evidence/37-router-final.png) shows both connected networks, 16 deny matches and 20 permit matches. These cumulative counters cover multiple runs. The endpoint results above show the outcome of each individual test.
 
 ## Evidence log
 
@@ -106,3 +124,19 @@ I replaced IT-PC1 with a test laptop on SW1 Fa0/1. The switch logged a new sourc
 27. [Violation log](evidence/27-violation.png)
 28. [Interface status](evidence/28-err-disabled.png)
 29. [Secure-shutdown details](evidence/29-secure-shutdown.png)
+
+
+### December 15 · Recovery and validation
+
+30. [Gateway recovery](evidence/30-gateway-recovery.png)
+31. [Original sticky MAC restored](evidence/31-sticky-recovery.png)
+32. [SW2 parking VLAN](evidence/32-sw2-parking.png)
+33. [SW1 parking VLAN](evidence/33-sw1-parking.png)
+34. [SW1 before static trunk change](evidence/34-sw1-status.png)
+35. [SW1 final port status](evidence/35-sw1-hardening.png)
+36. [SW2 final port status](evidence/36-sw2-hardening.png)
+37. [R1 counters and routes](evidence/37-router-final.png)
+38. [IT-PC1 connectivity](evidence/38-it-check.png)
+39. [HR-PC1 policy tests](evidence/39-hr1-final.png)
+40. [HR-PC2 policy tests](evidence/40-hr2-final.png)
+41. [IT-PC1 final tests](evidence/41-it-final.png)
